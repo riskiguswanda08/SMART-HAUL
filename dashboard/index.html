@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard SMART-HAUL</title>
+<meta name="claude:search" content="Dashboard pemantauan efisiensi armada angkut tambang batubara: intensitas solar per BCM, emisi CO2e, biaya BBM, idle, payload dan rolling resistance jalan, dengan perbandingan sebelum dan sesudah inovasi. Pengguna memfilter tanggal, pit dan shift, mengunggah CSV data FMS sendiri, dan menyalin ringkasan untuk laporan PROPER. Tampilan laporan audit putih dengan kotak kuning dan grafik garis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef0f2);--mut:light-dark(#56606b,#9aa4ae);--line:light-dark(#dfe3e7,#2a3138);--pane:light-dark(#f3f4f6,#181e24);--y:#ffd84a;--yk:#101418;--a:light-dark(#101418,#ffd84a);--b:light-dark(#8a96a3,#6b7885);--good:light-dark(#1d6b3a,#7fd69b);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,46px);line-height:1.05;font-weight:800;margin:0 0 10px}
+h2{font-size:clamp(20px,2.4vw,26px);line-height:1.15;margin:0 0 12px;font-weight:800}
+p{margin:0 0 10px;max-width:72ch}
+.mut,.note{color:var(--mut)}.note{font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;background:var(--pane);padding:14px;border-radius:4px;margin:16px 0}
+.bar label{display:grid;gap:4px;font-size:14px;font-weight:600}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);padding:0 10px}
+button{font-weight:700;border-color:var(--ink);cursor:pointer}
+button.pri{background:var(--y);color:var(--yk);border-color:var(--y)}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px;margin-top:6px}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+.key{background:var(--y);color:var(--yk);padding:20px 22px;border-radius:4px}
+.key b{display:block;font-size:clamp(40px,6vw,60px);line-height:1;font-weight:800}
+.key span{font-weight:600;font-size:15px}
+.key small{display:block;margin-top:10px;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.kpis div{background:var(--bg);padding:12px 14px}
+.kpis b{display:block;font-size:24px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.kpis span{font-size:14px;color:var(--mut);display:block}
+.kpis em{font-style:normal;font-size:14px;font-weight:700}
+.up{color:var(--bad)}.dn{color:var(--good)}
+.g2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px}
+@media(max-width:860px){.g2{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;overflow:visible}
+svg text{fill:var(--mut);font:13px Manrope,system-ui,sans-serif}
+.lg{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin-bottom:6px}
+.lg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+thead th{color:var(--mut);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.hb{display:inline-block;height:10px;background:var(--b);vertical-align:middle;margin-left:6px;border-radius:1px}
+.alt{background:var(--pane)}
+.rep{background:var(--bg);border:1px solid var(--line);padding:16px;border-radius:4px;white-space:pre-wrap;font-size:15px}
+.err{color:var(--bad);font-weight:700}
+#prog{font-size:15px}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+code{background:var(--pane);padding:1px 5px;border-radius:3px;font-size:14px;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<section class="band"><div class="in">
+<p class="note"><a href="../">← Proposal SMART-HAUL</a></p>
+<p class="note" id="src">Memuat data demo…</p>
+<h1 id="ttl">Dashboard SMART-HAUL</h1>
+<p class="mut" id="sub">Pemantauan efisiensi armada angkut: solar, energi, emisi, biaya, dan produksi.</p>
+<div class="bar">
+<label for="d0">Dari<input type="date" id="d0"></label>
+<label for="d1">Sampai<input type="date" id="d1"></label>
+<label for="pit">Pit<select id="pit"></select></label>
+<label for="sh">Shift<select id="sh"><option value="">Semua</option><option>DS</option><option>NS</option></select></label>
+<label for="ds">Mulai inovasi<input type="date" id="ds"></label>
+<label for="price">Harga solar (Rp/L)<input type="number" id="price" value="13500" step="100" inputmode="numeric" style="width:9em"></label>
+<label for="file" class="">Data sendiri (CSV)<input type="file" id="file" accept=".csv,text/csv"></label>
+<button type="button" id="demo">Pakai data demo</button>
+</div>
+<p id="prog" class="note"></p>
+<div class="top">
+<div class="key"><span>Intensitas solar sesudah inovasi</span><b id="kI">–</b><span id="kIc"></span><small id="kIs"></small></div>
+<div class="kpis" id="kpis"></div>
+</div>
+</div></section>
+
+<section class="band"><div class="in g2">
+<div>
+<h2>Solar per BCM harian</h2>
+<div class="lg" id="lg1"></div>
+<svg id="c1" height="300" role="img" aria-label="Grafik garis intensitas solar per BCM harian per pit"></svg>
+<p class="note">Garis putus-putus menandai tanggal mulai inovasi.</p>
+</div>
+<div>
+<h2>Jalan buruk, BBM boros</h2>
+<svg id="c2" height="300" role="img" aria-label="Sebaran rolling resistance terhadap konsumsi solar per jam operasi"></svg>
+<p class="note" id="c2n"></p>
+</div>
+</div></section>
+
+<section class="band alt"><div class="in">
+<h2>Sebelum dan sesudah per pit</h2>
+<div class="scroll"><table id="tp"></table></div>
+<p class="note">Pit tanpa inovasi berfungsi sebagai pembanding. Selisih perubahan antara pit pilot dan pit pembanding adalah dampak yang paling bisa dipertanggungjawabkan.</p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Kinerja per unit sesudah inovasi</h2>
+<p class="note">Klik judul kolom untuk mengurutkan. Unit paling boros di atas adalah sasaran coaching operator dan perawatan.</p>
+<div class="scroll"><table id="tu"></table></div>
+</div></section>
+
+<section class="band alt"><div class="in">
+<h2>Ringkasan untuk laporan PROPER</h2>
+<p class="note">Penghematan disetahunkan = (intensitas sebelum − intensitas sesudah) × produksi sesudah, dikali 365 / jumlah hari sesudah. Solar B40: hanya porsi fosil 60% dihitung sebagai CO2 (faktor ESDM, solar CN48, 73,28 kg CO2/GJ; densitas 0,84 kg/L diasumsikan).</p>
+<div class="rep" id="rep"></div>
+<p style="margin-top:12px"><button type="button" id="copy">Salin ringkasan</button> <span id="cpm" class="note"></span></p>
+</div></section>
+
+<section class="band"><div class="in">
+<details>
+<summary>Format CSV untuk data sendiri</summary>
+<p>Satu baris per unit per shift. Kolom wajib: <code>date</code> (YYYY-MM-DD), <code>truck_id</code>, <code>route</code>, <code>operating_h</code>, <code>idle_h</code>, <code>fuel_l</code>, <code>bcm</code>. Kolom opsional: <code>shift</code>, <code>pit</code> (jika kosong diambil dari awal <code>route</code> sebelum tanda &gt;), <code>rolling_resistance_pct</code>, <code>avg_payload_t</code>, <code>loads</code>. Pemisah koma atau titik koma; angka desimal pakai titik.</p>
+<p>File hanya dibaca di browser Anda dan tidak dikirim ke mana pun. Data demo dibuat oleh simulasi (40 truk, Okt–Nov 2026, pilot di PIT-A mulai 1 Nov), bukan data perusahaan.</p>
+</details>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const nf=(x,d=0)=>isFinite(x)?x.toLocaleString('id-ID',{maximumFractionDigits:d,minimumFractionDigits:d}):'–';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MJL=43.27*0.84, GJL=(0.6*MJL+0.4*33)/1000, TL=0.6*MJL/1000*73.28*1.01/1000;
+const COLS=['#101418','#c8371e','#2f6fb3','#7a5aa6','#3d8b5a'];
+let R=[],srcName='';
+function parse(txt){
+ const lines=txt.replace(/\r/g,'').split('\n').filter(l=>l.trim());
+ const sep=(lines[0].match(/;/g)||[]).length>(lines[0].match(/,/g)||[]).length?';':',';
+ const h=lines[0].split(sep).map(s=>s.trim().replace(/^"|"$/g,'').toLowerCase());
+ const need=['date','truck_id','route','operating_h','idle_h','fuel_l','bcm'];
+ const miss=need.filter(c=>!h.includes(c));
+ if(miss.length)throw new Error('Kolom tidak ada: '+miss.join(', '));
+ const num=['operating_h','idle_h','fuel_l','bcm','rolling_resistance_pct','avg_payload_t','loads'];
+ const out=[];
+ for(let i=1;i<lines.length;i++){
+  const v=lines[i].split(sep).map(s=>s.trim().replace(/^"|"$/g,''));const o={};
+  h.forEach((c,j)=>o[c]=num.includes(c)?parseFloat(v[j]):v[j]);
+  if(!/^\d{4}-\d{2}-\d{2}/.test(o.date||'')||!(o.bcm>0))continue;
+  o.date=o.date.slice(0,10);o.pit=o.pit||String(o.route||'').split('>')[0]||'-';o.shift=o.shift||'';
+  out.push(o)}
+ if(!out.length)throw new Error('Tidak ada baris yang valid.');
+ return out}
+function setData(rows,name){
+ R=rows;srcName=name;
+ const ds=[...new Set(R.map(r=>r.date))].sort();
+ $('d0').value=ds[0];$('d1').value=ds[ds.length-1];
+ if(!$('ds').value||$('ds').value<ds[0]||$('ds').value>ds[ds.length-1])$('ds').value=ds[Math.floor(ds.length/2)];
+ const pits=[...new Set(R.map(r=>r.pit))].sort();
+ $('pit').innerHTML='<option value="">Semua pit</option>'+pits.map(p=>`<option>${esc(p)}</option>`).join('');
+ if(pits.includes('PIT-A')&&name.startsWith('Data demo'))$('pit').value='PIT-A';
+ $('src').textContent=name+' · '+nf(R.length)+' baris · '+ds[0]+' s/d '+ds[ds.length-1];
+ draw()}
+function agg(rs){const a={f:0,b:0,o:0,i:0,rr:0,nrr:0,pl:0,npl:0,n:rs.length};
+ for(const r of rs){a.f+=r.fuel_l||0;a.b+=r.bcm||0;a.o+=r.operating_h||0;a.i+=r.idle_h||0;
+  if(isFinite(r.rolling_resistance_pct)){a.rr+=r.rolling_resistance_pct;a.nrr++}
+  if(isFinite(r.avg_payload_t)){a.pl+=r.avg_payload_t;a.npl++}}
+ a.I=a.f/a.b;a.idle=a.i/(a.o+a.i)*100;a.RR=a.nrr?a.rr/a.nrr:NaN;a.PL=a.npl?a.pl/a.npl:NaN;
+ a.days=new Set(rs.map(r=>r.date)).size;return a}
+const chg=(a,b,lowGood=true,d=1)=>{if(!isFinite(a)||!isFinite(b)||!b)return'';const p=(a/b-1)*100;const good=lowGood?p<0:p>0;return `<em class="${good?'dn':'up'}">${p>0?'+':''}${nf(p,d)}%</em>`};
+function filt(){const d0=$('d0').value,d1=$('d1').value,p=$('pit').value,s=$('sh').value;
+ return R.filter(r=>r.date>=d0&&r.date<=d1&&(!p||r.pit===p)&&(!s||r.shift===s))}
+function draw(){
+ if(!R.length)return;
+ const F=filt(),ds=$('ds').value,price=+$('price').value||13500;
+ const B=agg(F.filter(r=>r.date<ds)),A=agg(F.filter(r=>r.date>=ds));
+ const pitL=$('pit').value||'Semua pit';
+ const dI=(A.I/B.I-1)*100;
+ $('ttl').textContent=isFinite(dI)?`${pitL}: solar per BCM ${dI<0?'turun':'naik'} ${nf(Math.abs(dI),1)}% sejak inovasi`:`${pitL}: pilih rentang yang mencakup sebelum dan sesudah inovasi`;
+ $('kI').textContent=nf(A.I,3)+' L/BCM';
+ $('kIc').textContent=isFinite(B.I)?`sebelum: ${nf(B.I,3)} L/BCM`:'';
+ // annualized savings
+ const k=A.days?365/A.days:0,saveL=(B.I-A.I)*A.b*k;
+ $('kIs').textContent=isFinite(saveL)?`Setara ${nf(saveL/1000)} kL solar, ${nf(saveL*TL)} t CO2e, Rp ${nf(saveL*price/1e9,1)} miliar per tahun`:'';
+ const K=[
+  ['Solar sesudah',nf(A.f/1000)+' kL',chg(A.f/A.days,B.f/B.days),'rata-rata per hari dibanding sebelum'],
+  ['Energi sesudah',nf(A.f*GJL)+' GJ','',nf(A.days)+' hari'],
+  ['Emisi',nf(A.f*TL*1000/A.b,2)+' kg/BCM',chg(A.f/A.b,B.f/B.b),'CO2e per BCM'],
+  ['Biaya BBM',nf(A.f*price/A.b)+' Rp/BCM',chg(A.f/A.b,B.f/B.b),'biaya solar per BCM'],
+  ['Produksi',nf(A.b/A.days/1000,1)+' rb BCM/hari',chg(A.b/A.days,B.b/B.days,false),'dibanding sebelum'],
+  ['Idle',nf(A.idle,1)+'%',chg(A.idle,B.idle),'dari jam mesin hidup'],
+  ['Payload rata-rata',nf(A.PL,1)+' t',chg(A.PL,B.PL,false),'per ritase'],
+  ['Rolling resistance',nf(A.RR,2)+'%',chg(A.RR,B.RR),'rata-rata jalan angkut']];
+ $('kpis').innerHTML=K.map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b>${x[2]} <span>${x[3]}</span></div>`).join('');
+ c1(F,ds);c2(F);tp(ds);tu(F.filter(r=>r.date>=ds));rep(B,A,saveL,price,pitL,ds);
+ $('ttl').dataset.ok=1}
+function c1(F,ds){
+ const svg=$('c1'),W=svg.clientWidth||600,H=300,m={l:46,r:10,t:10,b:28};
+ const by={};for(const r of F){const k=r.pit+'|'+r.date;(by[k]||(by[k]={p:r.pit,d:r.date,f:0,b:0})).f+=r.fuel_l;by[k].b+=r.bcm}
+ const pts=Object.values(by).map(o=>({...o,v:o.f/o.b}));if(!pts.length){svg.innerHTML='';return}
+ const dates=[...new Set(pts.map(p=>p.d))].sort(),pits=[...new Set(pts.map(p=>p.p))].sort();
+ const vs=pts.map(p=>p.v),lo=Math.min(...vs)*0.97,hi=Math.max(...vs)*1.02;
+ const x=d=>m.l+(dates.indexOf(d)/(Math.max(dates.length-1,1)))*(W-m.l-m.r),y=v=>m.t+(1-(v-lo)/(hi-lo))*(H-m.t-m.b);
+ let s='';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${nf(v,2)}</text>`}
+ const step=Math.ceil(dates.length/Math.max(2,Math.floor(W/90)));
+ dates.forEach((d,i)=>{if(i%step===0)s+=`<text x="${x(d)}" y="${H-8}" text-anchor="middle">${d.slice(8,10)}/${d.slice(5,7)}</text>`});
+ const di=dates.findIndex(d=>d>=ds);if(di>0)s+=`<line x1="${x(dates[di])}" x2="${x(dates[di])}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-dasharray="4 4"/>`;
+ pits.forEach((p,j)=>{const ps=pts.filter(q=>q.p===p).sort((a,b)=>a.d<b.d?-1:1);
+  s+=`<polyline fill="none" stroke="${j===0?'var(--a)':COLS[j%COLS.length]}" stroke-width="2" points="${ps.map(q=>x(q.d).toFixed(1)+','+y(q.v).toFixed(1)).join(' ')}"/>`});
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+ $('lg1').innerHTML=pits.map((p,j)=>`<span><i style="background:${j===0?'var(--a)':COLS[j%COLS.length]}"></i>${esc(p)}</span>`).join('')}
+function c2(F){
+ const svg=$('c2'),W=svg.clientWidth||400,H=300,m={l:46,r:10,t:10,b:36};
+ const P=F.filter(r=>isFinite(r.rolling_resistance_pct)&&r.operating_h>0).map(r=>({x:r.rolling_resistance_pct,y:(r.fuel_l-16*r.idle_h)/r.operating_h}));
+ if(P.length<5){svg.innerHTML='';$('c2n').textContent='Kolom rolling_resistance_pct tidak tersedia.';return}
+ const S=P.length>1500?P.filter((_,i)=>i%Math.ceil(P.length/1500)===0):P;
+ const xs=P.map(p=>p.x),ys=P.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>m.t+(1-(v-y0)/(y1-y0))*(H-m.t-m.b);
+ const n=P.length,mx=xs.reduce((a,b)=>a+b)/n,my=ys.reduce((a,b)=>a+b)/n;
+ let sxy=0,sxx=0;P.forEach(p=>{sxy+=(p.x-mx)*(p.y-my);sxx+=(p.x-mx)**2});const sl=sxy/sxx,ic=my-sl*mx;
+ let s='';for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${nf(v)}</text>`}
+ for(let i=0;i<=4;i++){const v=x0+(x1-x0)*i/4;s+=`<text x="${X(v)}" y="${H-18}" text-anchor="middle">${nf(v,1)}%</text>`}
+ s+=`<text x="${(W+m.l)/2}" y="${H}" text-anchor="middle">rolling resistance</text>`;
+ s+=S.map(p=>`<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="2" fill="var(--b)" opacity=".45"/>`).join('');
+ s+=`<line x1="${X(x0)}" y1="${Y(ic+sl*x0)}" x2="${X(x1)}" y2="${Y(ic+sl*x1)}" stroke="var(--a)" stroke-width="3"/>`;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+ $('c2n').textContent=`Sumbu tegak: solar per jam operasi (L/jam, tanpa idle 16 L/jam). Setiap +1% rolling resistance menambah sekitar ${nf(sl,1)} L/jam per truk.`}
+function tp(ds){
+ const d0=$('d0').value,d1=$('d1').value,s=$('sh').value;
+ const F=R.filter(r=>r.date>=d0&&r.date<=d1&&(!s||r.shift===s));
+ const pits=[...new Set(F.map(r=>r.pit))].sort();
+ $('tp').innerHTML='<thead><tr><th>Pit</th><th>L/BCM sebelum</th><th>L/BCM sesudah</th><th>Perubahan</th><th>Idle sesudah</th><th>BCM/hari sesudah</th></tr></thead><tbody>'+
+ pits.map(p=>{const b=agg(F.filter(r=>r.pit===p&&r.date<ds)),a=agg(F.filter(r=>r.pit===p&&r.date>=ds));
+  return `<tr><td>${esc(p)}</td><td>${nf(b.I,3)}</td><td>${nf(a.I,3)}</td><td>${chg(a.I,b.I)}</td><td>${nf(a.idle,1)}%</td><td>${nf(a.b/a.days)}</td></tr>`}).join('')+'</tbody>'}
+let sortK='I',sortD=-1;
+function tu(F){
+ const ids=[...new Set(F.map(r=>r.truck_id))];
+ const rows=ids.map(id=>{const a=agg(F.filter(r=>r.truck_id===id));return{id,I:a.I,idle:a.idle,PL:a.PL,f:a.f,b:a.b}});
+ rows.sort((p,q)=>sortK==='id'?(p.id<q.id?-1:1)*sortD*-1:(p[sortK]-q[sortK])*sortD);
+ const mx=Math.max(...rows.map(r=>r.I));
+ const H=[['id','Unit'],['I','L/BCM'],['idle','Idle %'],['PL','Payload (t)'],['f','Solar (L)'],['b','BCM']];
+ $('tu').innerHTML='<thead><tr>'+H.map(h=>`<th data-k="${h[0]}" tabindex="0">${h[1]}${sortK===h[0]?(sortD<0?' ↓':' ↑'):''}</th>`).join('')+'</tr></thead><tbody>'+
+ rows.map(r=>`<tr><td>${esc(r.id)}</td><td>${nf(r.I,3)}<span class="hb" style="width:${r.I/mx*60}px"></span></td><td>${nf(r.idle,1)}</td><td>${nf(r.PL,1)}</td><td>${nf(r.f)}</td><td>${nf(r.b)}</td></tr>`).join('')+'</tbody>'}
+$('tu').addEventListener('click',e=>{const k=e.target.closest('th')?.dataset.k;if(!k)return;sortD=sortK===k?-sortD:-1;sortK=k;draw()});
+$('tu').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
+function rep(B,A,L,price,pitL,ds){
+ const t=`Inovasi SMART-HAUL (${pitL}), mulai ${ds}
+Periode sebelum: ${nf(B.days)} hari, sesudah: ${nf(A.days)} hari. Sumber: ${srcName}.
+
+Intensitas solar: ${nf(B.I,3)} → ${nf(A.I,3)} L/BCM (${nf((A.I/B.I-1)*100,1)}%)
+Intensitas energi: ${nf(B.I*GJL*1000,2)} → ${nf(A.I*GJL*1000,2)} MJ/BCM
+Intensitas emisi: ${nf(B.I*TL*1000,2)} → ${nf(A.I*TL*1000,2)} kg CO2e/BCM
+Idle: ${nf(B.idle,1)}% → ${nf(A.idle,1)}%   Payload: ${nf(B.PL,1)} → ${nf(A.PL,1)} t   Rolling resistance: ${nf(B.RR,2)}% → ${nf(A.RR,2)}%
+
+Proyeksi setahun pada tingkat produksi sesudah inovasi:
+- Penghematan solar: ${nf(L/1000)} kL
+- Penghematan energi: ${nf(L*GJL)} GJ
+- Penurunan emisi: ${nf(L*TL)} ton CO2e
+- Penghematan biaya: Rp ${nf(L*price/1e9,2)} miliar (harga Rp ${nf(price)}/L)`;
+ $('rep').textContent=t}
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('rep').textContent);$('cpm').textContent='Tersalin.'}catch(e){$('cpm').textContent='Gagal menyalin; blok teks lalu salin manual.'}});
+for(const id of ['d0','d1','pit','sh','ds','price'])$(id).addEventListener('input',draw);
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;$('prog').textContent='Membaca '+f.name+'…';
+ f.text().then(t=>{try{setData(parse(t),'File: '+f.name);$('prog').textContent=''}catch(err){$('prog').innerHTML='<span class="err">'+esc(err.message)+'</span>'}})});
+async function demo(){
+ try{const res=await fetch('data.csv');const rd=res.body.getReader();const ch=[];let n=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;$('prog').textContent='Memuat data demo… '+nf(n/1024)+' KB'}
+  const txt=new TextDecoder().decode(await new Blob(ch).arrayBuffer());
+  $('ds').value='2026-11-01';setData(parse(txt),'Data demo hasil simulasi, bukan data perusahaan');$('prog').textContent=''}
+ catch(e){$('prog').innerHTML='<span class="err">Data demo gagal dimuat. Unggah CSV Anda sendiri.</span>'}}
+$('demo').addEventListener('click',demo);
+const ro=new ResizeObserver(()=>{if(R.length)draw()});ro.observe($('c1'));
+demo();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+route,haul_km_oneway
+PIT-A>DISP-1,2.8
+PIT-A>DISP-2,3.6
+PIT-B>DISP-2,4.1
+PIT-B>ROM,5.2
